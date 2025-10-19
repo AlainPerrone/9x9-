@@ -1,0 +1,13 @@
+# Environnement virtuel
+/mon_env/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Fichiers VS Code (si vous l'utilisez)
+.vscode/
+
+# Fichiers d'OS
+.DS_Store
+Thumbs.db
