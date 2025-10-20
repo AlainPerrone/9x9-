@@ -1,20 +1,14 @@
 import tkinter as tk
-import numpy as np
 
 class GridApp:
-    def __init__(self, root, nn):
-      
+    def __init__(self, root, game_logic):
         self.root = root
-        self.nn = nn
-        
+        self.logic = game_logic
         self.buttons = []
-        self.click_history = [] 
-        self.grid_state = 0
         
         frame = tk.Frame(root)
         frame.pack()
 
-    
         for i in range(9):
             row = i // 3
             col = i % 3
@@ -22,28 +16,47 @@ class GridApp:
                                command=lambda i=i: self.on_click(i))
             button.grid(row=row, column=col, padx=5, pady=5)
             self.buttons.append(button)
-      
+            
+        self.prediction_label = tk.Label(root, text="Cliquez pour commencer", font=("Arial", 12))
+        self.prediction_label.pack(pady=10)
 
     def on_click(self, index):
-        """Appelée à chaque clic de l'utilisateur."""
         
-        self.reset_prediction_colors() 
-         
-        self.buttons[index].config(bg="black") 
-        self.grid_state = index
-
-      
-        current_click_one_hot = np.zeros(9)
-        current_click_one_hot[index] = 1
-        self.click_history.append(current_click_one_hot)
-
-
-    def train_and_predict(self):
-        """Relance l'apprentissage et affiche la nouvelle prédiction."""
+        old_prediction = self.logic.current_prediction
+        old_black_square = self.logic.current_black_square
         
-       #renvoi rien pour l instant (tjr la meme case)
+        if old_prediction is not None and old_prediction != old_black_square:
+             if self.buttons[old_prediction]['state'] == 'normal':
+                self.buttons[old_prediction].config(bg="white")
+        
+        update_info = self.logic.handle_click(index)
+        
+        clicked_index = update_info["clicked_index"]
+        previous_black_square = update_info["previous_black_square"]
+        outcome = update_info["outcome"]
+        new_prediction = update_info["new_prediction"]
 
-    def reset_prediction_colors(self):
-        """Remet en blanc les cases de prédiction (bleues)."""
-        for i in range(9):
-            self.buttons[i].config(bg="white")
+        if previous_black_square is not None:
+            self.buttons[previous_black_square].config(bg="white")
+        
+        self.buttons[clicked_index].config(state="disabled")
+        
+        if outcome == "first_click":
+            self.set_final_color(clicked_index, "black")
+        elif outcome == "correct":
+            self.buttons[clicked_index].config(bg="green")
+            self.root.after(1000, lambda: self.set_final_color(clicked_index, "black"))
+        elif outcome == "incorrect":
+            self.buttons[clicked_index].config(bg="red")
+            self.root.after(1000, lambda: self.set_final_color(clicked_index, "black"))
+
+        self.prediction_label.config(text=f"Prédiction : Case {new_prediction + 1}")
+        
+        current_black_square = self.logic.current_black_square 
+        
+        if new_prediction != current_black_square:
+            if self.buttons[new_prediction]['state'] == 'normal':
+                self.buttons[new_prediction].config(bg="blue")
+
+    def set_final_color(self, index, color):
+        self.buttons[index].config(bg=color, state="normal")
